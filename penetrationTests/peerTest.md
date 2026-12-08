@@ -86,7 +86,7 @@ _Target: pizza.habitstracker.click / pizza-service.habitstracker.click_
 | Classification | Broken Access Control                                             |
 | Severity       | 3                                                                 |
 | Description    | Curl command to service allowed me to login without a password    |
-| Images         | ![Screenshot of terminal with curl command and output](image.png) |
+| Images         | ![Screenshot of terminal with curl command and output](peer2-self-attack1-nopassword-login.png) |
 | Corrections    | Make a null password fail getUser in backend                      |
 
 #### Attack 2
@@ -98,7 +98,7 @@ _Target: pizza.habitstracker.click / pizza-service.habitstracker.click_
 | Classification | Broken Access Control                                                                                                                                |
 | Severity       | 3                                                                                                                                                    |
 | Description    | Unauthenticated users can query the service and delete a franchise if they know the franchise id (which they can also obtain without authentication) |
-| Images         | ![Terminal showing the franchise was deleted when unauthenticated](image-1.png)                                                                      |
+| Images         | ![Terminal showing the franchise was deleted when unauthenticated](peer2-self-attack2-franchise-delete.png)                                                                      |
 | Corrections    | Added auth check to delete franchise call in service                                                                                                 |
 
 #### Attack 3
@@ -110,7 +110,7 @@ _Target: pizza.habitstracker.click / pizza-service.habitstracker.click_
 | Classification | Injection                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Severity       | 3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Description    | The update-user endpoint built its SQL `UPDATE` statement by splicing the submitted name and email directly into the query text instead of using parameters. Logged in as my own account and editing only my own name field, I set it to a value ending in `' WHERE id=<victim id> -- `, which closed the string early, replaced the query's `WHERE` clause with the victim's id, and commented out the rest. The request still targeted my own account's endpoint and returned success, but it silently overwrote the victim test account's name and email instead of mine. |
-| Images         | ![Victim account's name and email overwritten by an edit submitted against my own account](image-2.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Images         | ![Victim account's name and email overwritten by an edit submitted against my own account](peer2-self-attack3-sqli-victim-overwrite.png)                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Corrections    | Rewrote the query to use parameterized placeholders (`?`) for every value, including the id in the `WHERE` clause, instead of concatenating them into the SQL string.                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 #### Attack 4
@@ -122,7 +122,7 @@ _Target: pizza.habitstracker.click / pizza-service.habitstracker.click_
 | Classification | Broken Access Control                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Severity       | 2                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Description    | The create-order endpoint trusted the `price` sent by the client for each pizza instead of looking up the real menu price. After placing a normal order through the website, I copied the order request from DevTools, edited the `price` field in each item down to 0.0001, and resent it from the Console with my real auth token. The server accepted it and created the order at the fabricated price, letting a diner pay almost nothing for any pizza. |
-| Images         | ![Console showing the resent order request with a tampered price and the server's success response confirming the order at that price](image-3.png)                                                                                                                                                                                                                                                                                                          |
+| Images         | ![Console showing the resent order request with a tampered price and the server's success response confirming the order at that price](peer2-self-attack4-price-tamper.png)                                                                                                                                                                                                                                                                                                          |
 | Corrections    | `addDinerOrder` now looks up each item's real price from the menu table by its menuId and uses that instead of the price supplied in the request; the client-sent price is no longer read or stored.                                                                                                                                                                                                                                                         |
 
 #### Attack 5
@@ -134,7 +134,7 @@ _Target: pizza.habitstracker.click / pizza-service.habitstracker.click_
 | Classification | Broken Access Control                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Severity       | 2                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Description    | The user table had no uniqueness constraint on email. I registered an attacker account, then a second, victim account with a different email. Logged in as the attacker, I used Edit user to change the attacker's own email to the victim's exact email, creating two accounts sharing one address. I then tried logging in with the victim's email and the victim's real, correct password and was rejected with "unknown user" — the login lookup only ever matched the attacker's row, locking the real victim out of their own account using fully correct credentials. |
-| Images         | ![Login attempt with the victim's correct email and password rejected as "unknown user" after the attacker set their own email to match it](image-5.png)                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Images         | ![Login attempt with the victim's correct email and password rejected as "unknown user" after the attacker set their own email to match it](peer2-self-attack5-email-lockout.png)                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Corrections    | Added a UNIQUE constraint on user.email (applied to existing databases via a startup migration), and addUser/updateUser now catch the resulting duplicate-key error and return a clean "email already in use" message instead of letting a second account ever claim an email already in use.                                                                                                                                                                                                                                                                                |
 
 ---
@@ -218,7 +218,7 @@ _Target: https://pizza.ethancox.click / https://pizza-service.ethancox.click_
 | Classification | Security Misconfiguration (default credentials left in place) |
 | Severity | 3 |
 | Description | Tried the default seeded admin credential (`a@jwt.com` / `admin`) against the login form to see whether it had been changed after deployment. It had not — the login succeeded and returned a valid admin token, giving full administrative access to the site: creating and deleting franchises and stores, adding and editing menu items, and listing and deleting any user. |
-| Images | ![Admin login succeeding with the default seeded credential a@jwt.com / admin](image.png) |
+| Images | ![Admin login succeeding with the default seeded credential a@jwt.com / admin](peer2-peer-attack1-admin-default-creds.png) |
 | Corrections | Change or remove the default admin account's password before (or immediately after) deploying to production. |
 
 #### Attack 2
@@ -230,7 +230,7 @@ _Target: https://pizza.ethancox.click / https://pizza-service.ethancox.click_
 | Classification | Identification and Authentication Failures |
 | Severity | 3 |
 | Description | Sent `PUT /api/auth` with `{"email":"a@jwt.com"}` and no `password` field at all. The server returned a valid admin token without ever checking a credential. This is a separate bug from Attack 1: it doesn't depend on the admin password being left at its default — the login endpoint skips the password check entirely whenever the request omits it, so it would still log in as admin even if the real password had been changed to something strong. |
-| Images | ![Admin login succeeding via PUT /api/auth with no password field sent](image-1.png) |
+| Images | ![Admin login succeeding via PUT /api/auth with no password field sent](peer2-peer-attack2-nopassword-admin.png) |
 | Corrections | Reject any login request that omits the password, and always run the credential check (e.g. bcrypt.compare) rather than skipping it when the field is absent. |
 
 #### Attack 3
@@ -242,7 +242,7 @@ _Target: https://pizza.ethancox.click / https://pizza-service.ethancox.click_
 | Classification | Broken Access Control (attempted) |
 | Severity | 0 — Unsuccessful |
 | Description | Created a disposable franchise using an authenticated admin session, logged out, then sent `DELETE /api/franchise/:franchiseId` for it with no `Authorization` header at all. The server correctly rejected it with `{"message":"unauthorized"}`, confirming the route requires authentication. This is a different claim than Ethan's own documented Attack 1 (franchise deletion by an authenticated non-admin diner) — this test checked whether the route could be reached with zero credentials, and it could not. |
-| Images | ![Public franchise listing confirming the target franchise's id, followed by an unauthenticated DELETE request rejected as unauthorized](image-2.png) |
+| Images | ![Public franchise listing confirming the target franchise's id, followed by an unauthenticated DELETE request rejected as unauthorized](peer2-peer-attack3-franchise-unauthorized.png) |
 | Corrections | None needed for this specific gap — the route already enforces authentication. |
 
 #### Attack 4
@@ -254,7 +254,7 @@ _Target: https://pizza.ethancox.click / https://pizza-service.ethancox.click_
 | Classification | Insecure Design (attempted) |
 | Severity | 0 — Unsuccessful |
 | Description | Placed a normal order through the site, then resent a copy of the order request from the Console with the Pepperoni item's `price` changed to `0.0001`. The server accepted the request and created the order, but the returned order object showed `price: 0.0042` for that item — the real menu price — meaning the server looked up the price itself rather than trusting the client-supplied value. The attempted price tampering had no effect. |
-| Images | ![Console showing a request sending price 0.0001 but the server's response returning the real menu price 0.0042](image-3.png) |
+| Images | ![Console showing a request sending price 0.0001 but the server's response returning the real menu price 0.0042](peer2-peer-attack4-price-unsuccessful.png) |
 | Corrections | None needed for this specific gap — the server already derives item prices from the menu rather than the client. |
 | Corrections | |
 
@@ -267,7 +267,7 @@ _Target: https://pizza.ethancox.click / https://pizza-service.ethancox.click_
 | Classification | Identification and Authentication Failures |
 | Severity | 2 |
 | Description | The user table had no uniqueness constraint on email. Registered an attacker account, then a separate victim account with a different email and password. Logged in as the attacker and used Edit user to change the attacker's own email to the victim's exact email, creating two accounts sharing one address. Then tried logging in with the victim's email and the victim's real, correct password and was rejected with "unknown user" — the login lookup only ever matched the attacker's row, locking the real victim out of their own account despite entering fully correct credentials. |
-| Images | ![Login attempt with the victim's correct email and password rejected as "unknown user" after the attacker set their own email to match it](image-4.png) |
+| Images | ![Login attempt with the victim's correct email and password rejected as "unknown user" after the attacker set their own email to match it](peer2-peer-attack5-email-lockout.png) |
 | Corrections | Add a UNIQUE constraint on user.email, and have the registration/update endpoints catch the resulting duplicate-key error and return a clean "email already in use" message instead of ever letting a second account claim an email already in use. |
 
 ---
